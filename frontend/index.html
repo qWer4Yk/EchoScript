@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EchoScript</title>
+    <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+    <div class="app">
+
+        <!-- ========== ЛЕВАЯ ПАНЕЛЬ ========== -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-dot"></div>
+                <span>EchoScript</span>
+                <button class="theme-btn" id="btn-theme" title="Переключить тему">☀️</button>
+            </div>
+
+            <nav class="nav">
+                <button class="nav-item active" data-view="new">🎙️ Новая транскрибация</button>
+                <button class="nav-item" data-view="history">📁 История</button>
+                <button class="nav-item" data-view="settings">⚙️ Настройки</button>
+            </nav>
+
+            <div class="history">
+                <div class="history-title">Мои записи</div>
+                <div class="history-tabs">
+                    <button class="htab active" data-tab="all">Все</button>
+                    <button class="htab" data-tab="texts">Тексты</button>
+                    <button class="htab" data-tab="audios">Аудио</button>
+                </div>
+                <input type="text" id="history-search" class="history-search" placeholder="🔍 Поиск по истории…">
+                <div class="history-empty" id="history-empty">Пока пусто.<br>Здесь появятся файлы «Лекция 1», «Лекция 2»…</div>
+                <ul id="history-list"></ul>
+            </div>
+
+            <div class="sys-card">
+                <div class="sys-row"><span id="sys-cpu">CPU: —</span></div>
+                <div class="sys-row"><span id="sys-ram">RAM: —</span></div>
+            </div>
+        </aside>
+
+        <!-- ========== ЦЕНТР ========== -->
+        <main class="center">
+            <div class="center-head">
+                <div id="file-name" class="file-name">Файл не выбран</div>
+                <div class="center-head-actions">
+                    <button class="btn-secondary hidden" id="btn-new-file" title="Выбрать новый аудиофайл">📁 Выбрать новый файл</button>
+                    <button class="btn-secondary" id="btn-mic">🎙 Запись</button>
+                </div>
+                <div id="file-status" class="file-status">ожидание аудио</div>
+            </div>
+
+            <div class="workspace" id="workspace">
+
+                <!-- Очередь пакетной обработки -->
+                <div class="queue hidden" id="queue-panel">
+                    <div class="queue-head">Очередь обработки <span id="queue-count" class="muted"></span></div>
+                    <ul id="queue-list"></ul>
+                    <div class="control-row">
+                        <button class="btn-secondary" id="btn-add-folder">➕ Добавить папку</button>
+                        <button class="btn-secondary" id="btn-clear-queue">Очистить</button>
+                    </div>
+                </div>
+
+                <!-- Зона выбора файла -->
+                <div class="dropzone" id="dropzone">
+                    <div class="dz-icon">🎧</div>
+                    <div class="dz-title">Выберите аудиофайлы</div>
+                    <div class="dz-sub">или перетащите их в это окно</div>
+                    <div class="dz-hint muted">Ctrl+O — выбрать файл · Ctrl+Enter — старт</div>
+                    <div class="dz-buttons">
+                        <button class="btn-primary" id="btn-select">Выбрать файл</button>
+                        <button class="btn-secondary" id="btn-select-multi">Выбрать несколько</button>
+                    </div>
+                </div>
+
+                <!-- Рабочая область транскрибации -->
+                <div class="transcript hidden" id="transcript">
+                    <div class="waveform" id="waveform"></div>
+
+                    <div class="controls">
+                        <div class="control-row">
+                            <label>Модель
+                                <select id="model-select"></select>
+                            </label>
+                            <label>Язык
+                                <select id="lang-select">
+                                    <option value="ru">Русский</option>
+                                    <option value="en">Английский</option>
+                                    <option value="auto">Авто</option>
+                                </select>
+                            </label>
+                            <label>Формат
+                                <select id="format-select">
+                                    <option value="txt">TXT (текст)</option>
+                                    <option value="srt">SRT (субтитры)</option>
+                                    <option value="vtt">VTT (субтитры)</option>
+                                </select>
+                            </label>
+                            <label>Режим
+                                <select id="mode-select">
+                                    <option value="">Транскрибация</option>
+                                    <option value="tr">Перевод → EN</option>
+                                </select>
+                            </label>
+                            <label>Имя файлов
+                                <input type="text" id="base-name" value="Лекция">
+                            </label>
+                            <button class="btn-secondary" id="btn-dir">📂 Папка сохранения</button>
+                            <span id="save-dir-label" class="muted"></span>
+                        </div>
+
+                        <div class="progress-line">
+                            <div class="tprogress"><div class="tprogress-fill" id="tprogress-fill"></div></div>
+                            <span id="tprogress-text" class="muted">0%</span>
+                        </div>
+
+                        <div class="control-row">
+                            <button class="btn-primary" id="btn-start">▶ Начать транскрибацию</button>
+                            <span id="status-line" class="muted"></span>
+                        </div>
+
+                        <div class="control-row hidden" id="result-actions">
+                            <button class="btn-primary" id="btn-res-new-file">📁 Выбрать новый файл</button>
+                            <button class="btn-secondary" id="btn-edit">✏️ Редактировать</button>
+                            <button class="btn-secondary" id="btn-open-folder">📂 Открыть папку</button>
+                            <button class="btn-secondary" id="btn-copy">📋 Скопировать текст</button>
+                        </div>
+                    </div>
+
+                    <div id="transcript-text" class="transcript-text"></div>
+                </div>
+            </div>
+
+            <!-- Настройки (отдельный вид) -->
+            <section class="settings-view hidden" id="settings-view">
+                <h2 class="settings-title">⚙️ Настройки</h2>
+                <div class="settings-grid">
+                    <label>Папка сохранения
+                        <div class="row">
+                            <input type="text" id="set-savedir" readonly>
+                            <button class="btn-secondary" id="set-savedir-btn">Изменить</button>
+                        </div>
+                    </label>
+                    <label>Базовое имя файлов <input type="text" id="set-basename"></label>
+                    <label>Язык
+                        <select id="set-lang">
+                            <option value="ru">Русский</option>
+                            <option value="en">Английский</option>
+                            <option value="auto">Авто</option>
+                        </select>
+                    </label>
+                    <label>Формат результата
+                        <select id="set-format">
+                            <option value="txt">TXT</option>
+                            <option value="srt">SRT</option>
+                            <option value="vtt">VTT</option>
+                        </select>
+                    </label>
+                    <label>Потоки CPU (0 = авто) <input type="number" id="set-threads" min="0" max="64"></label>
+                    <label>Сборка whisper-cli
+                        <select id="set-variant">
+                            <option value="cpu">CPU (стабильно)</option>
+                            <option value="vulkan">Vulkan (GPU AMD/NVIDIA)</option>
+                        </select>
+                    </label>
+                    <label>Ollama URL <input type="text" id="set-ollama-url" placeholder="http://127.0.0.1:11434"></label>
+                    <label>Модель Ollama <input type="text" id="set-ollama-model" placeholder="llama3.2"></label>
+                    <label class="wide"><input type="checkbox" id="set-ollama-auto"> Саммари автоматически после транскрибации</label>
+                    <div class="row wide" style="align-items: center; gap: 10px; margin-top: -4px;">
+                        <button class="btn-secondary" id="set-check-ollama" type="button" style="padding: 6px 12px; font-size: 0.82rem;">🔍 Проверить статус Ollama</button>
+                        <span id="set-ollama-status" class="muted" style="font-size: 0.8rem;">(при отсутствии Ollama саммари формируется локально)</span>
+                    </div>
+                    <label>Папка Inbox
+                        <div class="row">
+                            <input type="text" id="set-inbox" readonly>
+                            <button class="btn-secondary" id="set-inbox-btn">Изменить</button>
+                        </div>
+                    </label>
+                    <label class="wide"><input type="checkbox" id="set-inbox-watch"> Следить за Inbox и транскрибировать автоматически</label>
+                    <label class="wide">Хук-команда после транскрибации
+                        <input type="text" id="set-hook" placeholder="пример: notify-send 'EchoScript' 'Готово: {base}'">
+                    </label>
+                </div>
+                <div class="control-row">
+                    <button class="btn-primary" id="set-save">💾 Сохранить настройки</button>
+                    <button class="btn-secondary" id="set-reinstall">🔄 Переустановить whisper-cli</button>
+                    <button class="btn-secondary" id="set-verify">🛡 Проверить SHA256 моделей</button>
+                    <button class="btn-secondary" id="set-inbox-now">📥 Обработать Inbox сейчас</button>
+                </div>
+                <h3 class="settings-sub">Модели на диске</h3>
+                <ul id="set-models" class="models-list"></ul>
+                <div id="set-status" class="muted"></div>
+            </section>
+        </main>
+
+        <!-- ========== ПРАВАЯ ПАНЕЛЬ ========== -->
+        <aside class="right">
+            <section class="panel">
+                <h3>Модель</h3>
+                <div class="model-badge" id="model-badge">—</div>
+                <p class="panel-hint" id="model-hint">Анализируем систему…</p>
+                <div class="control-row hidden" id="download-row">
+                    <select id="download-select"></select>
+                    <button class="btn-secondary" id="btn-download">⬇ Скачать</button>
+                </div>
+                <span id="download-progress" class="muted"></span>
+            </section>
+
+            <section class="panel">
+                <h3>Саммари</h3>
+                <div id="summary-box" class="summary-box muted">Нет данных — выполните транскрибацию</div>
+                <button class="btn-secondary" id="btn-summarize">✨ Сделать саммари</button>
+            </section>
+
+            <section class="panel">
+                <h3>Ключевые слова</h3>
+                <div class="ghost-chips" id="keywords-box">
+                    <span class="chip ghost">ждём транскрибацию</span>
+                </div>
+            </section>
+
+            <section class="panel" id="transcode-panel">
+                <h3>🎬 Видео → MP3</h3>
+                <p class="panel-hint">Извлечение аудио из MP4, MKV, AVI, MOV, WEBM для транскрибации.</p>
+                <div class="transcode-box">
+                    <button class="btn-secondary full-width" id="btn-select-video">📁 Выбрать видеофайл</button>
+                    <div id="video-file-info" class="video-info hidden">
+                        <span class="v-icon">🎥</span>
+                        <div class="v-details">
+                            <span id="video-file-name" class="v-name">—</span>
+                            <span id="video-file-size" class="v-size muted">—</span>
+                        </div>
+                        <button class="v-clear" id="btn-clear-video" title="Сбросить">✕</button>
+                    </div>
+
+                    <div class="transcode-dir-row">
+                        <span class="muted font-xs">Папка сохранения MP3:</span>
+                        <div class="save-dir-hint">
+                            <span id="transcode-savedir-label" class="savedir-path" title="Папка сохранения">—</span>
+                            <button class="btn-icon-tiny" id="btn-open-transcode-dir" title="Открыть папку с MP3 в проводнике">📂</button>
+                        </div>
+                    </div>
+
+                    <label class="control-check">
+                        <input type="checkbox" id="check-auto-transcribe" checked>
+                        <span>Сразу начать транскрибацию</span>
+                    </label>
+
+                    <button class="btn-primary full-width" id="btn-start-transcode" disabled>⚡ Конвертировать в MP3</button>
+
+                    <div class="tprogress hidden" id="transcode-progress-bar">
+                        <div class="tprogress-fill" id="transcode-progress-fill"></div>
+                    </div>
+                    <div id="transcode-status" class="muted transcode-status"></div>
+
+                    <div class="transcode-result hidden" id="transcode-result-row">
+                        <div class="transcode-success-msg">✓ MP3 успешно создан!</div>
+                        <button class="btn-primary full-width" id="btn-transcribe-converted">▶ Транскрибировать в текст</button>
+                    </div>
+
+                    <div class="converted-section" id="converted-section">
+                        <div class="conv-head">
+                            <span class="conv-title">Сконвертированные аудио</span>
+                            <span id="conv-count" class="conv-badge">0</span>
+                        </div>
+                        <div id="conv-list" class="conv-list">
+                            <div class="conv-empty muted">Пока нет сохранённых аудио</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- ========== ПЛЕЕР ========== -->
+        <footer class="player">
+            <button class="play-btn" id="play-btn">▶</button>
+            <div class="progress" id="player-progress">
+                <div class="progress-fill"></div>
+                <div class="progress-knob"></div>
+            </div>
+            <div class="time" id="time">00:00 / 00:00</div>
+            <div class="vol-control" id="vol-control">
+                <button class="vol-btn" id="vol-btn" title="Выключить/включить звук">🔊</button>
+                <input type="range" id="vol-slider" class="vol-slider" min="0" max="1" step="0.01" value="1" title="Громкость">
+                <span class="vol-val" id="vol-val">100%</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- ========== ОВЕРЛЕЙ BOOTSTRAP ========== -->
+    <div class="overlay hidden" id="overlay">
+        <div class="overlay-box">
+            <div class="logo-dot"></div>
+            <div id="overlay-text">Подготовка окружения…</div>
+            <div class="tprogress"><div class="tprogress-fill" id="overlay-fill"></div></div>
+            <span id="overlay-pct" class="muted"></span>
+            <button class="btn-secondary hidden" id="overlay-skip">Продолжить без автонастройки</button>
+        </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+</body>
+</html>
